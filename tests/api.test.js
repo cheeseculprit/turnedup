@@ -82,7 +82,15 @@ test('accounts', async () => {
   assert.equal((await guest('PUT', '/api/auth/photo', { photo: 'data:text/html;base64,PGI+' })).status, 400);
   assert.equal((await (await person())('PUT', '/api/auth/photo', { photo })).status, 401);
   assert.equal((await ann('PUT', '/api/auth/photo', { photo })).user.photo, photo);
-  assert.equal((await ann('GET', '/api/auth/me')).user.photo, photo);
+  const me = (await ann('GET', '/api/auth/me')).user;
+  assert.equal(me.photo, photo);
+  assert.deepEqual((await guest('GET', `/api/auth/people/${me.id}`)).person, { id: me.id, name: me.name });
+  assert.equal((await guest('GET', '/api/auth/people/000000000000000000000000')).status, 404);
+  const face = await fetch(`${BASE}/api/auth/photo/${me.id}`);
+  assert.equal(face.headers.get('content-type'), 'image/jpeg');
+  assert.equal(Buffer.from(await face.arrayBuffer()).toString('base64'), photo.split(',')[1]);
+  assert.equal((await guest('GET', '/api/auth/photo/000000000000000000000000')).status, 404);
+  assert.equal((await guest('GET', '/api/auth/photo/nonsense')).status, 404);
   await ann('POST', '/api/auth/logout');
   assert.equal((await ann('GET', '/api/auth/me')).status, 401);
 });
@@ -97,6 +105,7 @@ test('posting, searching, editing and matching items', async () => {
   const { item, status } = await bea('POST', '/api/items', itemForm({ ownerId: 'forged' }, PNG));
   assert.equal(status, 201);
   assert.equal(item.ownerId, bea.user.id);
+  assert.deepEqual((await guest('GET', `/api/items/by/${bea.user.id}`)).items.map((i) => i.id), [item.id]);
   const photo = await fetch(BASE + item.image);
   assert.equal(photo.headers.get('content-type'), 'image/png');
 
@@ -117,6 +126,8 @@ test('posting, searching, editing and matching items', async () => {
   await bea('PATCH', `/api/items/${item.id}/status`, { status: 'returned' });
   assert.equal((await guest('GET', '/api/items?type=lost')).total, 0);
   assert.equal((await guest('GET', '/api/items?status=returned')).total, 1);
+  const closed = await guest('GET', '/api/items/stats');
+  assert.deepEqual([closed.returned, closed.recovered], item.type === 'found' ? [1, 0] : [0, 1]);
   assert.equal((await cal('POST', '/api/chats', { itemId: item.id })).status, 409);
   assert.equal((await bea('DELETE', `/api/items/${item.id}`)).status, 200);
   assert.equal((await guest('GET', `/api/items/${item.id}`)).status, 404);

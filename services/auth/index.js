@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { z } from 'zod';
-import { COOKIE, HttpError, createApp, database, requireUser, signToken, start } from '@turnedup/shared';
+import { COOKIE, HttpError, createApp, database, requireId, requireUser, signToken, start } from '@turnedup/shared';
 
 const db = database('auth');
 const User = db.model('User', new mongoose.Schema({
@@ -80,6 +80,21 @@ app.put('/api/auth/photo', requireUser, async (req, res) => {
   const user = await User.findByIdAndUpdate(req.user.id, Photo.parse(req.body ?? {}), { returnDocument: 'after' });
   if (!user) throw new HttpError(401, 'Please sign in first.');
   res.json({ user: show(user) });
+});
+
+// A public profile is a name and a photo. Email stays private.
+app.get('/api/auth/people/:id', requireId, async (req, res) => {
+  const user = await User.findById(req.params.id).select('name');
+  if (!user) throw new HttpError(404, 'This person is no longer here.');
+  res.json({ person: { id: user._id, name: user.name } });
+});
+
+// Anyone can see the photo beside a post, so this gives out the picture and nothing else.
+app.get('/api/auth/photo/:id', requireId, async (req, res) => {
+  const user = await User.findById(req.params.id).select('photo');
+  if (!user?.photo) throw new HttpError(404, 'No photo.');
+  res.set('Cache-Control', 'public, max-age=300').type('jpeg')
+    .send(Buffer.from(user.photo.split(',')[1], 'base64'));
 });
 
 await start('auth', http.createServer(app), app, process.env.AUTH_PORT, db);

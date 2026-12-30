@@ -5,7 +5,9 @@ import Browse from './pages/Browse.jsx';
 import Item from './pages/Item.jsx';
 import Messages from './pages/Messages.jsx';
 import PostForm from './pages/PostForm.jsx';
+import Person from './pages/Person.jsx';
 import Profile from './pages/Profile.jsx';
+import Solved from './pages/Solved.jsx';
 import SignIn from './pages/SignIn.jsx';
 import { ThemeButton } from './components/ThemeButton.jsx';
 import { useSession } from './session.jsx';
@@ -52,6 +54,7 @@ function Nav() {
   const links = [
     ['/', 'Browse', 'search'],
     ['/post', 'Post', 'plus'],
+    ['/solved', 'Solved', 'check'],
     ['/messages', 'Messages', 'chat'],
     ['/profile', 'Profile', 'person'],
   ];
@@ -94,6 +97,8 @@ export default function App() {
           <Route path="/items/:id" element={<Item />} />
           <Route path="/items/:id/edit" element={<Private><PostForm key="edit" /></Private>} />
           <Route path="/post" element={<Private><PostForm key="new" /></Private>} />
+          <Route path="/solved" element={<Solved />} />
+          <Route path="/people/:id" element={<Person />} />
           <Route path="/profile" element={<Private><Profile /></Private>} />
           <Route path="/messages/:id?" element={<Private><Messages /></Private>} />
           <Route path="/signin" element={<SignInLink />} />

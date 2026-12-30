@@ -110,16 +110,21 @@ app.get('/api/items', async (req, res) => {
 });
 
 app.get('/api/items/stats', async (_req, res) => {
-  const [lost, found, returned] = await Promise.all([
+  const [lost, found, returned, recovered] = await Promise.all([
     Item.countDocuments({ status: 'open', type: 'lost' }),
     Item.countDocuments({ status: 'open', type: 'found' }),
-    Item.countDocuments({ status: 'returned' }),
+    Item.countDocuments({ status: 'returned', type: 'found' }),
+    Item.countDocuments({ status: 'returned', type: 'lost' }),
   ]);
-  res.json({ lost, found, returned });
+  res.json({ lost, found, returned, recovered });
 });
 
 app.get('/api/items/mine', requireUser, async (req, res) => {
   res.json({ items: await Item.find({ ownerId: req.user.id }).sort({ createdAt: -1 }).limit(200) });
+});
+
+app.get('/api/items/by/:id', requireId, async (req, res) => {
+  res.json({ items: await Item.find({ ownerId: req.params.id }).sort({ createdAt: -1 }).limit(200) });
 });
 
 app.get('/api/items/:id', requireId, async (req, res) => {

@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api, faceFrom } from '../api.js';
 import { Icon } from '../components/Icon.jsx';
-import { Picture } from '../components/ItemCard.jsx';
+import { Posts } from '../components/Posts.jsx';
 import { useSession } from '../session.jsx';
 
 export default function Profile() {
   const { user, setUser, signOut, notify } = useSession();
   const [items, setItems] = useState();
   const [error, setError] = useState();
-  const [tab, setTab] = useState('open');
   const [busy, setBusy] = useState(false);
   useEffect(() => { api('/items/mine').then((d) => setItems(d.items), (e) => setError(e.message)); }, []);
 
@@ -26,9 +25,6 @@ export default function Profile() {
     }
     setBusy(false);
   }
-
-  const shown = items?.filter((i) => i.status === tab);
-  const count = (status) => items?.filter((i) => i.status === status).length ?? 0;
 
   return (
     <div className="page">
@@ -47,25 +43,11 @@ export default function Profile() {
         </div>
       </header>
 
-      <div className="profile-tabs" role="group" aria-label="Your posts">
-        {[['open', 'Active'], ['returned', 'Returned']].map(([key, label]) => (
-          <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>{label} <small>{count(key)}</small></button>
-        ))}
-      </div>
-
-      {error ? <p className="error" role="alert">{error}</p> : !items ? <p className="wait">Loading</p> : shown.length === 0 ? (
-        <div className="empty"><p>{tab === 'open' ? 'Nothing here yet. Items you post will show up here.' : 'Items you mark as returned will show up here.'}</p></div>
-      ) : (
-        <div className="pins">
-          {shown.map((item) => (
-            <Link key={item.id} className="pin" to={`/items/${item.id}`}>
-              <Picture item={item} />
-              <b>{item.title}</b>
-              <span>{item.type === 'lost' ? 'Lost' : 'Found'}</span>
-            </Link>
-          ))}
-        </div>
-      )}
+      <Posts items={items} error={error} empty={{
+        open: 'Nothing here yet. Items you post will show up here.',
+        returned: 'Things you found and gave back will show up here.',
+        recovered: 'Things you lost and got back will show up here.',
+      }} />
     </div>
   );
 }

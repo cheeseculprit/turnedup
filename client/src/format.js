@@ -27,3 +27,9 @@ export function dayName(day) {
 
 export const time = (at) => new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 export const shortWhen = (at) => (localDay(new Date(at)) === localDay() ? time(at) : dayName(localDay(new Date(at))));
+
+// Both kinds of post are closed with the same status. A lost item its owner has back is
+// "recovered"; a found item given back to its owner is "returned".
+export const stage = (item) => (item.status === 'open' ? 'open' : item.type === 'lost' ? 'recovered' : 'returned');
+// What the person who posted it did.
+export const didWhat = (item) => ({ open: 'Posted by', returned: 'Returned by', recovered: 'Recovered by' })[stage(item)];

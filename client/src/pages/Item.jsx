@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { api } from '../api.js';
+import { PersonLink } from '../components/Face.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { ItemCard, Picture, TypeLabel } from '../components/ItemCard.jsx';
 import { OwnerActions } from '../components/OwnerActions.jsx';
-import { categoryName, dayName } from '../format.js';
+import { categoryName, dayName, didWhat } from '../format.js';
 import { useSession } from '../session.jsx';
 
 export default function Item() {
@@ -58,7 +59,7 @@ export default function Item() {
             <div><dt>{lost ? 'Last seen' : 'Found at'}</dt><dd>{item.location}</dd></div>
             <div><dt>{lost ? 'Lost' : 'Found'}</dt><dd className="cap">{dayName(item.date)}</dd></div>
             <div><dt>Category</dt><dd>{categoryName[item.category]}</dd></div>
-            <div><dt>Posted by</dt><dd>{mine ? 'You' : item.ownerName}</dd></div>
+            <div><dt>{didWhat(item)}</dt><dd><PersonLink id={item.ownerId} name={item.ownerName} you="You" /></dd></div>
           </dl>
           {mine ? (
             <OwnerActions item={item} onChange={setItem} onDelete={() => navigate('/profile', { replace: true })} />

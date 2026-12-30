@@ -7,11 +7,12 @@ import { ItemCard } from '../components/ItemCard.jsx';
 import { Scene } from '../components/Scene.jsx';
 import { CATEGORIES, categoryName } from '../format.js';
 
-const TABS = [['', 'All'], ['lost', 'Lost'], ['found', 'Found'], ['returned', 'Returned']];
+const TABS = [['', 'All'], ['lost', 'Lost'], ['found', 'Found']];
 
 export default function Browse() {
   const [params, setParams] = useSearchParams();
-  const [q, category, show] = ['q', 'category', 'show'].map((k) => params.get(k) ?? '');
+  const [q, category] = ['q', 'category'].map((k) => params.get(k) ?? '');
+  const show = TABS.some(([id]) => id === params.get('show')) ? params.get('show') : '';
   const [text, setText] = useState(q);
   const [list, setList] = useState({ items: null });
   const [stats, setStats] = useState();
@@ -36,8 +37,7 @@ export default function Browse() {
     const search = new URLSearchParams({ page });
     if (q) search.set('q', q);
     if (category) search.set('category', category);
-    if (show === 'returned') search.set('status', 'returned');
-    else if (show) search.set('type', show);
+    if (show) search.set('type', show);
     return `/items?${search}`;
   };
   const key = query(1);

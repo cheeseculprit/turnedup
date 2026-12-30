@@ -7,6 +7,7 @@ import Messages from './pages/Messages.jsx';
 import PostForm from './pages/PostForm.jsx';
 import Profile from './pages/Profile.jsx';
 import SignIn from './pages/SignIn.jsx';
+import { ThemeButton } from './components/ThemeButton.jsx';
 import { useSession } from './session.jsx';
 
 // Shows the home page with the sign-in window over it, then carries on to `next`.
@@ -84,6 +85,7 @@ export default function App() {
           </svg>
           Turned Up
         </Link>
+        <ThemeButton />
         <Nav />
       </header>
       <main>

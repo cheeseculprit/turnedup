@@ -10,6 +10,7 @@ export function SessionProvider({ children }) {
   const [socket, setSocket] = useState(null);
   const [unread, setUnread] = useState(0);
   const [toast, setToast] = useState({ text: '', on: false });
+  const [login, setLogin] = useState(null); // { next } while the sign-in window is open
   const timer = useRef();
 
   const notify = useCallback((text) => {
@@ -36,10 +37,14 @@ export function SessionProvider({ children }) {
     return () => { live.close(); setSocket(null); setUnread(0); };
   }, [userId]);
 
+  const openLogin = useCallback((next) => setLogin({ next }), []);
+  const closeLogin = useCallback(() => setLogin(null), []);
+
   const value = useMemo(() => ({
+    login, openLogin, closeLogin,
     user, setUser, socket, unread, notify,
     signOut: async () => { await api('/auth/logout', { method: 'POST' }); setUser(null); },
-  }), [user, socket, unread, notify]);
+  }), [user, socket, unread, notify, login, openLogin, closeLogin]);
 
   return (
     <Session value={value}>

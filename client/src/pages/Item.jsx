@@ -9,7 +9,7 @@ import { useSession } from '../session.jsx';
 
 export default function Item() {
   const { id } = useParams();
-  const { user, notify } = useSession();
+  const { user, notify, openLogin } = useSession();
   const navigate = useNavigate();
   const { key } = useLocation();
   const [item, setItem] = useState();
@@ -34,7 +34,7 @@ export default function Item() {
   const first = item.ownerName.split(' ')[0];
 
   async function message() {
-    if (!user) return navigate(`/signin?next=${encodeURIComponent(`/items/${id}`)}`);
+    if (!user) return openLogin();
     setBusy(true);
     try {
       const { chat } = await api('/chats', { method: 'POST', body: { itemId: id } });
@@ -61,7 +61,7 @@ export default function Item() {
             <div><dt>Posted by</dt><dd>{mine ? 'You' : item.ownerName}</dd></div>
           </dl>
           {mine ? (
-            <OwnerActions item={item} onChange={setItem} onDelete={() => navigate('/mine', { replace: true })} />
+            <OwnerActions item={item} onChange={setItem} onDelete={() => navigate('/profile', { replace: true })} />
           ) : returned ? (
             <p className="note">This one is already back with its owner.</p>
           ) : (

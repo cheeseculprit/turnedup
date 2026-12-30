@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { Art } from '../components/Art.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { ItemCard } from '../components/ItemCard.jsx';
+import { Scene } from '../components/Scene.jsx';
 import { CATEGORIES, categoryName } from '../format.js';
 
 const TABS = [['', 'All'], ['lost', 'Lost'], ['found', 'Found'], ['returned', 'Returned']];
@@ -86,6 +87,7 @@ export default function Browse() {
             <Link className="btn plain" to="/post?type=found">I found something</Link>
           </div>
         </div>
+        <Scene />
         <div className="objects" role="group" aria-label="Filter by category">
           {CATEGORIES.map(([id, name]) => (
             <button key={id} type="button" aria-pressed={category === id} onClick={() => set('category', category === id ? '' : id)}>

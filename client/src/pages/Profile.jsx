@@ -1,41 +1,70 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { api } from '../api.js';
-import { Picture, TypeLabel } from '../components/ItemCard.jsx';
-import { OwnerActions } from '../components/OwnerActions.jsx';
-import { dayName } from '../format.js';
+import { api, faceFrom } from '../api.js';
+import { Icon } from '../components/Icon.jsx';
+import { Picture } from '../components/ItemCard.jsx';
 import { useSession } from '../session.jsx';
 
-export default function Mine() {
-  const { user, signOut, notify } = useSession();
+export default function Profile() {
+  const { user, setUser, signOut, notify } = useSession();
   const [items, setItems] = useState();
   const [error, setError] = useState();
+  const [tab, setTab] = useState('open');
+  const [busy, setBusy] = useState(false);
   useEffect(() => { api('/items/mine').then((d) => setItems(d.items), (e) => setError(e.message)); }, []);
+
+  async function changePhoto(e) {
+    const [file] = e.target.files;
+    e.target.value = '';
+    if (!file) return;
+    setBusy(true);
+    try {
+      setUser((await api('/auth/photo', { method: 'PUT', body: { photo: await faceFrom(file) } })).user);
+      notify('Looking good');
+    } catch (err) {
+      notify(err.message);
+    }
+    setBusy(false);
+  }
+
+  const shown = items?.filter((i) => i.status === tab);
+  const count = (status) => items?.filter((i) => i.status === status).length ?? 0;
 
   return (
     <div className="page">
-      <div className="page-head">
-        <div><h1>My posts</h1><p>Signed in as {user.name}, {user.email}</p></div>
-        <button type="button" className="btn plain" onClick={() => signOut().catch((e) => notify(e.message))}>Sign out</button>
+      <header className="profile">
+        <label className="face" data-busy={busy ? '' : undefined}>
+          {user.photo ? <img src={user.photo} alt="" /> : <span aria-hidden="true">{[...user.name][0].toUpperCase()}</span>}
+          <i><Icon name="camera" /></i>
+          <span className="sr">Change profile photo</span>
+          <input className="sr" type="file" accept="image/*" onChange={changePhoto} disabled={busy} />
+        </label>
+        <h1>{user.name}</h1>
+        <p>{user.email}</p>
+        <div className="row">
+          <Link className="btn" to="/post">Post</Link>
+          <button type="button" className="btn soft" onClick={() => signOut().catch((e) => notify(e.message))}>Sign out</button>
+        </div>
+      </header>
+
+      <div className="profile-tabs" role="group" aria-label="Your posts">
+        {[['open', 'Active'], ['returned', 'Returned']].map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>{label} <small>{count(key)}</small></button>
+        ))}
       </div>
-      {error ? <p className="error" role="alert">{error}</p> : !items ? <p className="wait">Loading</p> : items.length === 0 ? (
-        <div className="empty"><h2>You haven’t posted anything</h2><p>Lost something, or picked something up?</p><Link className="btn" to="/post">Post an item</Link></div>
+
+      {error ? <p className="error" role="alert">{error}</p> : !items ? <p className="wait">Loading</p> : shown.length === 0 ? (
+        <div className="empty"><p>{tab === 'open' ? 'Nothing here yet. Items you post will show up here.' : 'Items you mark as returned will show up here.'}</p></div>
       ) : (
-        <ul className="mine">
-          {items.map((item) => (
-            <li key={item.id}>
+        <div className="pins">
+          {shown.map((item) => (
+            <Link key={item.id} className="pin" to={`/items/${item.id}`}>
               <Picture item={item} />
-              <div>
-                <TypeLabel item={item} />
-                <h2><Link to={`/items/${item.id}`}>{item.title}</Link></h2>
-                <p>{item.location}, {dayName(item.date)}</p>
-                <OwnerActions item={item}
-                  onChange={(next) => setItems((all) => all.map((i) => (i.id === next.id ? next : i)))}
-                  onDelete={() => setItems((all) => all.filter((i) => i.id !== item.id))} />
-              </div>
-            </li>
+              <b>{item.title}</b>
+              <span>{item.type === 'lost' ? 'Lost' : 'Found'}</span>
+            </Link>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );

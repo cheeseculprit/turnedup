@@ -1,5 +1,5 @@
 // One flat drawing per category. Light comes from the top left, shade sits on the right.
-const ART = {
+export const ART = {
   electronics: <>
     <path d="M24 74V60a36 36 0 0 1 72 0v14" fill="none" stroke="#201a33" strokeWidth="9" />
     <path d="M30 48a32 32 0 0 1 24-19" fill="none" stroke="#6b6289" strokeWidth="3" strokeLinecap="round" />

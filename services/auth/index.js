@@ -11,6 +11,7 @@ const User = db.model('User', new mongoose.Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
   passwordHash: { type: String, required: true },
+  photo: String, // a small square JPEG as a data URL
 }, { timestamps: true }));
 
 const domain = process.env.ALLOWED_EMAIL_DOMAIN?.trim().toLowerCase().replace(/^@/, '');
@@ -24,12 +25,18 @@ const Register = z.object({
     .refine((p) => Buffer.byteLength(p) <= 72, 'That password is too long.'),
 });
 
+const Photo = z.object({
+  photo: z.string('Choose a photo.').max(45_000, 'That photo is too big.')
+    .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/, 'Use a JPG photo.'),
+});
+
+const show = (user) => ({ id: user._id, name: user.name, email: user.email, photo: user.photo });
 const cookieOptions = {
   httpOnly: true, sameSite: 'lax', path: '/', secure: process.env.COOKIE_SECURE === 'true',
 };
 const signIn = (res, user) =>
   res.cookie(COOKIE, signToken(user), { ...cookieOptions, maxAge: 7 * 864e5 })
-    .json({ user: { id: user._id, name: user.name, email: user.email } });
+    .json({ user: show(user) });
 
 // Counts failed tries per person and address, so a shared campus network isn't locked out.
 const loginLimit = rateLimit({
@@ -66,7 +73,13 @@ app.post('/api/auth/logout', (_req, res) => res.clearCookie(COOKIE, cookieOption
 app.get('/api/auth/me', requireUser, async (req, res) => {
   const user = await User.findById(req.user.id);
   if (!user) throw new HttpError(401, 'Please sign in first.');
-  res.json({ user: { id: user._id, name: user.name, email: user.email } });
+  res.json({ user: show(user) });
+});
+
+app.put('/api/auth/photo', requireUser, async (req, res) => {
+  const user = await User.findByIdAndUpdate(req.user.id, Photo.parse(req.body ?? {}), { returnDocument: 'after' });
+  if (!user) throw new HttpError(401, 'Please sign in first.');
+  res.json({ user: show(user) });
 });
 
 await start('auth', http.createServer(app), app, process.env.AUTH_PORT, db);

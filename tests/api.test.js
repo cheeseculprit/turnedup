@@ -77,6 +77,12 @@ test('accounts', async () => {
   assert.equal((await guest('POST', '/api/auth/login', { email: 'ann@test.dev', password: 'wrong' })).status, 401);
   assert.equal((await guest('POST', '/api/auth/login', { email: { $ne: '' }, password: 'x' })).status, 400);
   assert.equal((await guest('POST', '/api/auth/login', { email: 'ann@test.dev', password: 'long-enough' })).status, 200);
+
+  const photo = 'data:image/jpeg;base64,/9j/4AAQ';
+  assert.equal((await guest('PUT', '/api/auth/photo', { photo: 'data:text/html;base64,PGI+' })).status, 400);
+  assert.equal((await (await person())('PUT', '/api/auth/photo', { photo })).status, 401);
+  assert.equal((await ann('PUT', '/api/auth/photo', { photo })).user.photo, photo);
+  assert.equal((await ann('GET', '/api/auth/me')).user.photo, photo);
   await ann('POST', '/api/auth/logout');
   assert.equal((await ann('GET', '/api/auth/me')).status, 401);
 });
